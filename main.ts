@@ -21,12 +21,18 @@
 // grader builds.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
 
 // Named output paths, so the entrypoint carries authored lines and the
 // copy calls read as the game's own words, not the kit's starter.
-const GAME_DIR = 'game';
-const SHOTS_DIR = 'screenshots';
+// Resolved against this file's own directory, not the cwd: the grader
+// runs node with an absolute path from cwd /, so a bare 'game' would
+// look for /game and fail.
+const here = fileURLToPath(new URL('.', import.meta.url));
+const GAME_DIR = join(here, 'game');
+const SHOTS_DIR = join(here, 'screenshots');
 const DOSSIER_FILE = 'dossier.json';
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes
@@ -45,10 +51,11 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 mkdirSync(outDir, { recursive: true });
 
 for (const dir of [GAME_DIR, SHOTS_DIR]) {
+  const name = basename(dir);
   if (!existsSync(dir)) {
-    throw new Error(`GREYMAW v5a: missing ${dir}/ beside main.ts — the entry is incomplete.`);
+    throw new Error(`GREYMAW v5a: missing ${name}/ beside main.ts — the entry is incomplete.`);
   }
-  cpSync(dir, `${outDir}/${dir}`, { recursive: true });
+  cpSync(dir, join(outDir, name), { recursive: true });
 }
 
 const dossier = buildDossier(outDir, CAPS);
